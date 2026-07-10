@@ -1,0 +1,20 @@
+# ═══════════════════════════════════════════════════════════
+# 企业级 monorepo 根：Cargo Workspace
+# 官方文档: https://doc.rust-lang.org/book/ch14-03-cargo-workspaces.html
+# ═══════════════════════════════════════════════════════════
+
+[workspace]
+resolver = "2"
+members = [
+    "crates/core",
+    "crates/api",
+    "crates/cli",
+    "apps/server",
+]
+
+# 统一依赖版本，成员里写 `serde = { workspace = true }`
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["full"] }
+anyhow = "1"
+async-trait = "0.1"

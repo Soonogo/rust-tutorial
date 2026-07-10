@@ -1,0 +1,14 @@
+[package]
+name = "my-cli"
+version = "0.1.0"
+edition = "2021"
+description = "运维 / 开发用命令行：依赖 core，演示多二进制场景"
+
+[[bin]]
+name = "my-cli"
+path = "src/main.rs"
+
+[dependencies]
+my-core = { path = "../core" }
+anyhow = { workspace = true }
+tokio = { workspace = true }

@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rust Forge · 从语言核心到企业级工程</title>
+  <meta name="description" content="由浅入深的 Rust 交互式教程：所有权、生命周期、Trait、模块、宏、异步、Cargo Workspace 与企业级项目结构。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Source+Sans+3:wght@400;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <a class="logo" href="#intro">
+          <div class="logo-mark">R</div>
+          <div class="logo-text">Rust <span>Forge</span></div>
+        </a>
+        <p class="tagline">语言核心 × 企业工程</p>
+      </div>
+      <div class="sidebar-progress">
+        <div class="learn-track"><div class="learn-fill" id="learn-fill"></div></div>
+        <div class="learn-meta"><span>阅读进度</span><span id="lab-count">0 labs</span></div>
+      </div>
+      <nav class="nav-scroll">
+        <div class="nav-group-title">开始</div>
+        <a class="nav-link active" href="#intro"><span class="num">00</span>导读与路线图</a>
+        <a class="nav-link" href="#setup"><span class="num">01</span>安装与 Cargo 初识</a>
+
+        <div class="nav-group-title">语言核心</div>
+        <a class="nav-link" href="#ownership"><span class="num">02</span><span data-i18n="ownership">所有权</span></a>
+        <a class="nav-link" href="#borrow"><span class="num">03</span><span data-i18n="borrow">借用</span></a>
+        <a class="nav-link" href="#lifetime"><span class="num">04</span><span data-i18n="lifetime">生命周期</span></a>
+        <a class="nav-link" href="#types"><span class="num">05</span>类型 · 枚举 · 模式</a>
+        <a class="nav-link" href="#traits"><span class="num">06</span><span data-i18n="trait">Trait</span></a>
+        <a class="nav-link" href="#errors"><span class="num">07</span>错误处理</a>
+
+        <div class="nav-group-title">工程组织</div>
+        <a class="nav-link" href="#modules"><span class="num">08</span>模块与可见性</a>
+        <a class="nav-link" href="#cargo"><span class="num">09</span>Cargo 与依赖</a>
+        <a class="nav-link" href="#binlib"><span class="num">10</span>bin + lib 一体</a>
+        <a class="nav-link" href="#testing"><span class="num">10b</span>测试</a>
+
+        <div class="nav-group-title">进阶武器</div>
+        <a class="nav-link" href="#macros"><span class="num">11</span><span data-i18n="macro">宏</span></a>
+        <a class="nav-link" href="#async"><span class="num">12</span><span data-i18n="async">异步</span></a>
+        <a class="nav-link" href="#smart"><span class="num">13</span>智能指针与并发</a>
+        <a class="nav-link" href="#features-ci"><span class="num">13b</span>Features · CI · Unsafe</a>
+
+        <div class="nav-group-title">企业级</div>
+        <a class="nav-link" href="#workspace"><span class="num">14</span><span data-i18n="workspace">Workspace</span></a>
+        <a class="nav-link" href="#enterprise"><span class="num">15</span>大型项目怎么拆</a>
+        <a class="nav-link" href="#cheatsheet"><span class="num">15b</span>常见坑速查</a>
+        <a class="nav-link" href="#workflow"><span class="num">16</span>日常工作流清单</a>
+      </nav>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-btn" id="menu-btn" aria-label="菜单">☰</button>
+          <div class="chapter-label" id="chapter-label"><strong>00</strong> 导读</div>
+        </div>
+        <div class="topbar-search-wrap">
+          <input type="search" id="site-search" class="site-search" placeholder="搜索章节 / E0382 / workspace…" autocomplete="off" />
+          <div id="search-panel" class="search-panel" hidden></div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn-ghost" id="lang-toggle" title="中英关键词">EN</button>
+          <button type="button" class="btn-ghost" id="motion-toggle" title="减少动效">动效:开</button>
+          <button type="button" class="btn-ghost" id="reset-progress" title="清除进度">进度</button>
+          <button type="button" class="btn-ghost" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑ 顶部</button>
+        </div>
+        <div class="progress-track"><div class="progress-bar" id="progress-bar"></div></div>
+      </header>
+
+      <div id="resume-bar" class="resume-bar" hidden>
+        <span>继续上次：<strong data-resume-label></strong></span>
+        <button type="button" class="btn-ghost" data-resume>继续阅读</button>
+        <button type="button" class="btn-ghost" data-resume-dismiss>忽略</button>
+      </div>
+
+      <article class="content">
+
+        <!-- ═══════ 00 INTRO ═══════ -->
+        <section class="section hero" id="intro">
+          <div class="hero-badge">⚡ Interactive Tutorial · 基于官方 The Book</div>
+          <h1>把 Rust 真正<span>炼</span>成你的工具</h1>
+          <p class="hero-desc">
+            你有一点编程基础就够了。本教程不堆术语：用<strong>大白话 + 动画图示 + 真实工程结构</strong>，
+            把所有权、生命周期、Trait、模块、宏、异步，以及企业里怎么拆多个 crate / Workspace，
+            一条线从浅到深全部串起来。
+          </p>
+          <div class="hero-meta">
+            <div class="meta-chip">⏱ <b>约 3–5 小时</b> 通读</div>
+            <div class="meta-chip">▶ <b>Run / Step</b> 逐步看内存</div>
+            <div class="meta-chip">📦 <b>含示例工程</b> examples/</div>
+            <div class="meta-chip">📚 对照 <b>doc.rust-lang.org</b></div>
+          </div>
+
+          <div class="callout tip">
+            <div class="callout-icon">▶</div>
+            <div>
+              <strong>可运行实验室 + 增强 1–7</strong>
+              <p>
+                标有 <b>LIVE</b> 的区域：右上角 <b>Run / Step / Reset / ↗ Playground</b>。
+                同步显示源码高亮、运行周期、栈/堆 SVG、机制说明。
+                另含：双栏对比、调参实验、Workspace 构建动画、错误翻译、Cargo 沙盒、Send/Sync 红绿灯。
+                模拟用于心智模型；真编译点 <b>↗ Playground</b> 或本机 cargo。
+              </p>
+            </div>
+          </div>
+          <div class="lab-strip">
+            <a class="lab-chip" href="#lab-hello"><span class="dot"></span>Hello 生命周期</a>
+            <a class="lab-chip" href="#lab-move"><span class="dot"></span>Move 所有权</a>
+            <a class="lab-chip" href="#lab-borrow"><span class="dot"></span>借用 &amp;</a>
+            <a class="lab-chip" href="#lab-conflict"><span class="dot"></span>借用冲突</a>
+            <a class="lab-chip" href="#lab-life-ok"><span class="dot"></span>生命周期合法</a>
+            <a class="lab-chip" href="#lab-life-bad"><span class="dot"></span>悬垂引用</a>
+            <a class="lab-chip" href="#lab-result"><span class="dot"></span>Result + ?</a>
+            <a class="lab-chip" href="#lab-async"><span class="dot"></span>async/.await</a>
+            <a class="lab-chip" href="#lab-arc"><span class="dot"></span>Arc 共享</a>
+            <a class="lab-chip" href="#lab-compare"><span class="dot"></span>① 双栏对比</a>
+            <a class="lab-chip" href="#lab-param"><span class="dot"></span>② 调参数</a>
+            <a class="lab-chip" href="#lab-ws-build"><span class="dot"></span>④ 构建动画</a>
+            <a class="lab-chip" href="#lab-errors"><span class="dot"></span>⑤ 错误翻译</a>
+            <a class="lab-chip" href="#lab-cargo"><span class="dot"></span>⑥ Cargo 沙盒</a>
+            <a class="lab-chip" href="#lab-sendsync"><span class="dot"></span>⑦ Send/Sync</a>
+          </div>
+
+          <div class="diagram">
+            <div class="diagram-title">一张图看懂本教程的知识地图</div>
+            <svg viewBox="0 0 760 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="知识路线图">
+              <defs>
+                <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#e05d38"/>
+                  <stop offset="100%" stop-color="#e8a84a"/>
+                </linearGradient>
+                <filter id="soft"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              </defs>
+              <!-- connections -->
+              <path d="M120 80 C200 80, 200 140, 280 140" fill="none" stroke="#3d4a5c" stroke-width="2" class="svg-flow"/>
+              <path d="M120 200 C200 200, 200 140, 280 140" fill="none" stroke="#3d4a5c" stroke-width="2" class="svg-flow"/>
+              <path d="M400 140 H480" fill="none" stroke="#3d4a5c" stroke-width="2" class="svg-flow"/>
+              <path d="M600 140 H660" fill="none" stroke="#3d4a5c" stroke-width="2" class="svg-flow"/>
+              <path d="M540 100 V60 H660 V100" fill="none" stroke="#3d4a5c" stroke-width="1.5" opacity="0.5"/>
+              <path d="M540 180 V220 H660 V180" fill="none" stroke="#3d4a5c" stroke-width="1.5" opacity="0.5"/>
+
+              <!-- nodes -->
+              <g class="svg-float map-node" data-map-link="ownership">
+                <rect x="30" y="50" width="140" height="56" rx="10" fill="#1a2029" stroke="#e05d38" stroke-width="1.5"/>
+                <text x="100" y="75" text-anchor="middle" fill="#e05d38" font-family="Syne,sans-serif" font-size="12" font-weight="700">所有权</text>
+                <text x="100" y="92" text-anchor="middle" fill="#8b939e" font-family="Source Sans 3,sans-serif" font-size="11">Ownership · 先学</text>
+              </g>
+              <g class="svg-float map-node" style="animation-delay:.3s" data-map-link="borrow">
+                <rect x="30" y="170" width="140" height="56" rx="10" fill="#1a2029" stroke="#5ba3d9" stroke-width="1.5"/>
+                <text x="100" y="195" text-anchor="middle" fill="#5ba3d9" font-family="Syne,sans-serif" font-size="12" font-weight="700">借用</text>
+                <text x="100" y="212" text-anchor="middle" fill="#8b939e" font-family="Source Sans 3,sans-serif" font-size="11">依赖所有权</text>
+              </g>
+              <g filter="url(#soft)" class="map-node" data-map-link="lifetime">
+                <rect x="280" y="110" width="120" height="60" rx="10" fill="#1a2029" stroke="url(#g1)" stroke-width="2"/>
+                <text x="340" y="138" text-anchor="middle" fill="#e8e4dc" font-family="Syne,sans-serif" font-size="13" font-weight="700">生命周期</text>
+                <text x="340" y="155" text-anchor="middle" fill="#8b939e" font-family="Source Sans 3,sans-serif" font-size="11">依赖借用</text>
+              </g>
+              <g class="map-node" data-map-link="traits">
+                <rect x="480" y="110" width="120" height="60" rx="10" fill="#1a2029" stroke="#9b7ed9" stroke-width="1.5"/>
+                <text x="540" y="138" text-anchor="middle" fill="#9b7ed9" font-family="Syne,sans-serif" font-size="13" font-weight="700">Trait / 模块</text>
+                <text x="540" y="155" text-anchor="middle" fill="#8b939e" font-family="Source Sans 3,sans-serif" font-size="11">抽象与组织</text>
+              </g>
+
+              <g class="map-node" data-map-link="macros">
+                <rect x="660" y="30" width="90" height="48" rx="8" fill="#1a2029" stroke="#3dba8b" stroke-width="1.5"/>
+                <text x="705" y="58" text-anchor="middle" fill="#3dba8b" font-family="Syne,sans-serif" font-size="12" font-weight="700">宏</text>
+              </g>
+
+              <g class="map-node" data-map-link="async">
+                <rect x="660" y="116" width="90" height="48" rx="8" fill="#1a2029" stroke="#e8a84a" stroke-width="1.5"/>
+                <text x="705" y="144" text-anchor="middle" fill="#e8a84a" font-family="Syne,sans-serif" font-size="12" font-weight="700">Async</text>
+              </g>
+
+              <g class="map-node" data-map-link="workspace">
+                <rect x="660" y="200" width="90" height="48" rx="8" fill="#1a2029" stroke="#e05d38" stroke-width="1.5"/>
+                <text x="705" y="228" text-anchor="middle" fill="#e05d38" font-family="Syne,sans-serif" font-size="12" font-weight="700">Workspace</text>
+              </g>
+            </svg>
+            <p class="ws-hint" style="margin:0.5rem 0 0">点击节点跳转到对应章节（先会所有权，再看生命周期）。</p>
+          </div>
+
+          <h3>学习路线：三层递进</h3>
+          <div class="roadmap">
+            <div class="roadmap-item">
+              <div class="roadmap-dot"></div>
+              <div class="roadmap-card">
+                <div class="stage">STAGE 1 · 语言灵魂</div>
+                <h4>所有权 → 借用 → 生命周期</h4>
+                <p>Rust 和其他语言最大的不同就在这里。搞懂这三件，后面全是锦上添花。</p>
+              </div>
+            </div>
+            <div class="roadmap-item">
+              <div class="roadmap-dot"></div>
+              <div class="roadmap-card">
+                <div class="stage">STAGE 2 · 写出能长大的代码</div>
+                <h4>Trait · 模块 · 错误处理 · Cargo</h4>
+                <p>会写小脚本还不够；要会拆模块、定接口、管依赖，代码才能从 100 行长到 10 万行。</p>
+              </div>
+            </div>
+            <div class="roadmap-item">
+              <div class="roadmap-dot"></div>
+              <div class="roadmap-card">
+                <div class="stage">STAGE 3 · 企业级工程</div>
+                <h4>bin+lib · Workspace · 多 crate · 异步服务</h4>
+                <p>真正公司里怎么拆包、怎么共享依赖、二进制和库怎么共存——最后两章就是干这个的。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="callout official">
+            <div class="callout-icon">📘</div>
+            <div>
+              <strong>官方文档主线</strong>
+              <p>
+                本教程概念对齐
+                <a href="https://doc.rust-lang.org/book/" target="_blank" rel="noopener">The Rust Programming Language</a>、
+                <a href="https://doc.rust-lang.org/cargo/" target="_blank" rel="noopener">The Cargo Book</a>、
+                <a href="https://rust-lang.github.io/async-book/" target="_blank" rel="noopener">Asynchronous Programming in Rust</a>。
+                遇到细节请以官方为准；这里负责「讲明白 + 串起来 + 工程化」。
+              </p>
+            </div>
+          </div>
+
+          <div class="concept-grid">
+            <div class="concept-card"><div class="icon">🔒</div><h4>无 GC 的内存安全</h4><p>编译期用所有权规则保证，运行期零开销</p></div>
+            <div class="concept-card"><div class="icon">⚡</div><h4>性能接近 C/C++</h4><p>零成本抽象：高级写法不牺牲速度</p></div>
+            <div class="concept-card"><div class="icon">🧵</div><h4>无畏并发</h4><p>数据竞争在编译期被抓住</p></div>
+            <div class="concept-card"><div class="icon">📦</div><h4>Cargo 生态</h4><p>构建、测试、依赖、发布一站式</p></div>
+          </div>
+        </section>
+
+        <!-- ═══════ 01 SETUP ═══════ -->
+        <section class="section" id="setup">
+          <h2><span class="ch-num">CHAPTER 01</span>安装与 Cargo 初识</h2>
+          <p class="lead">先把工具链装好，建立「项目 = Cargo 包」的直觉。后面所有工程化都建立在 Cargo 上。</p>
+
+          <h3>一分钟安装</h3>
+          <div class="code-block">
+            <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>终端 · macOS / Linux</span></div>
+            <pre><code><span class="cm"># 官方安装器 rustup（推荐）</span>
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+
+<span class="cm"># 装完后检查</span>
+rustc --version
+cargo --version</code></pre>
+          </div>
+
+          <h3>三个你天天会用的命令</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>命令</th><th>干什么</th><th>大白话</th></tr></thead>
+              <tbody>
+                <tr><td><code class="inline">cargo new hello</code></td><td>创建二进制项目</td><td>脚手架生成 Cargo.toml + src/main.rs</td></tr>
+                <tr><td><code class="inline">cargo new --lib utils</code></td><td>创建库项目</td><td>生成 lib.rs，给别人用，自己不直接跑</td></tr>
+                <tr><td><code class="inline">cargo build / run / test</code></td><td>编译 / 运行 / 测试</td><td>开发三板斧</td></tr>
+                <tr><td><code class="inline">cargo add serde</code></td><td>加依赖</td><td>自动改 Cargo.toml 并拉包</td></tr>
+                <tr><td><code class="inline">cargo doc --open</code></td><td>打开文档</td><td>看依赖和自己的 API 文档</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>最小可运行项目长什么样</h3>
+          <div class="file-tree">
+<span class="dir">hello/</span>
+├── <span class="file">Cargo.toml</span>     <span class="comment">← 项目说明书（名字、版本、依赖）</span>
+└── <span class="dir">src/</span>
+    └── <span class="file">main.rs</span>      <span class="comment">← 程序入口（二进制 crate 根）</span>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>src/main.rs</span></div>
+            <pre><code><span class="kw">fn</span> <span class="fn">main</span>() {
+    <span class="fn">println!</span>(<span class="st">"Hello, Rust!"</span>);
+}</code></pre>
+          </div>
+
+          <h3 id="lab-hello">实验室：点 Run，看程序生命周期</h3>
+          <p>先热个身——最小程序从进入 main 到退出，栈上发生了什么。</p>
+          <div class="playground" data-demo="hello" id="pg-hello"></div>
+
+          <div class="callout tip">
+            <div class="callout-icon">💡</div>
+            <div>
+              <strong>先记两个词</strong>
+              <p>
+                <strong>Package（包）</strong>：一个带 Cargo.toml 的项目单位。<br>
+                <strong>Crate（单元箱）</strong>：一次编译的最小单位——要么是可执行文件（bin），要么是库（lib）。
+                一个 Package 可以同时有 bin 和 lib（第 10 章详解）。
+              </p>
+            </div>
+          </div>
+
+          <div class="chapter-nav">
+            <a href="#intro"><span class="dir">← 上一章</span>导读</a>
+            <a href="#ownership" class="next"><span class="dir">下一章 →</span>所有权</a>
+          </div>
+        </section>
+
+        <!-- ═══════ 02 OWNERSHIP ═══════ -->
+        <section class="section" id="ownership">
+          <h2><span class="ch-num">CHAPTER 02</span>所有权 Ownership —— Rust 的灵魂</h2>
+          <p class="lead">
+            其他语言：垃圾回收（Java/Go）或手动 free（C）。Rust 第三条路：
+            <strong>编译器在编译期跟踪谁拥有这块内存，离开作用域就自动释放</strong>。
+            不跑 GC，也不用手写 free。
+          </p>
+
+          <div class="callout core">
+            <div class="callout-icon">🎯</div>
+            <div>
+              <strong>三条铁律（官方）</strong>
+              <p>
+                1. 每个值有一个 <b>owner</b>（所有者）<br>
+                2. 同一时刻只能有一个 owner<br>
+                3. owner 离开作用域时，值被 <b>drop</b>（释放）
+              </p>
+            </div>
+          </div>
+
+          <h3>交互演示：点一下看所有权怎么走</h3>
+          <div class="demo-panel">
+            <div class="demo-controls">
+              <button class="demo-btn active" data-own="create">① 创建</button>
+              <button class="demo-btn" data-own="move">② 移动 Move</button>
+              <button class="demo-btn" data-own="use_after">③ 用已移动的值</button>
+              <button class="demo-btn" data-own="borrow">④ 借用 &amp;</button>
+              <button class="demo-btn" data-own="mut_borrow">⑤ 可变借用</button>
+              <button class="demo-btn" data-own="drop">⑥ 离开作用域</button>
+            </div>
+            <div class="demo-stage" id="own-stage"></div>
+            <div class="demo-status ok" id="own-status"></div>
+          </div>
+
+          <h3 id="lab-move">实验室：Move 时栈 / 堆怎么变</h3>
+          <p>点右上角 <strong>Run</strong> 自动播放，或 <strong>Step</strong> 一步一步看：谁拥有堆、谁被 moved、最后谁 drop。</p>
+          <div class="playground" data-demo="ownership-move" id="pg-move"></div>
+
+          <h3>Move：赋值不是「复制」，是「搬家」</h3>
+          <div class="compare">
+            <div class="compare-card bad">
+              <h4>❌ 直觉（其他语言）</h4>
+              <div class="code-block" style="margin:0;box-shadow:none">
+                <code><span class="kw">let</span> s1 = String::from(<span class="st">"hi"</span>);
+<span class="kw">let</span> s2 = s1;
+<span class="cm">// 以为 s1 还能用</span>
+println!(<span class="st">"{}"</span>, s1);</code>
+              </div>
+            </div>
+            <div class="compare-card good">
+              <h4>✅ Rust 实际行为</h4>
+              <div class="code-block" style="margin:0;box-shadow:none">
+                <code><span class="kw">let</span> s1 = String::from(<span class="st">"hi"</span>);
+<span class="kw">let</span> s2 = s1; <span class="cm">// move!</span>
+<span class="cm">// s1 已失效，编译报错</span>
+println!(<span class="st">"{}"</span>, s2); <span class="cm">// OK</span></code>
+              </div>
+            </div>
+          </div>
+
+          <p>
+            为什么？<code class="inline">String</code> 的数据在堆上。若赋值时浅拷贝指针，会出现「两个变量 free 同一块内存」的 double-free。
+            Rust 选择：<strong>移动所有权，旧变量作废</strong>。上面实验室的 SVG 就是这个过程的慢动作。
+          </p>
+
+          <h3 id="lab-compare">增强①：双栏同步对比 Move vs Clone</h3>
+          <p>左右同时 Step：一边编译失败，一边合法。点底栏可跳转官方 Playground 真跑（增强③）。</p>
+          <div data-compare="move-vs-clone"></div>
+
+          <h3>Copy 类型：小而简单的可以悄悄复制</h3>
+          <p>
+            <code class="inline">i32</code>、<code class="inline">bool</code>、<code class="inline">char</code>、小数组等实现了 <code class="inline">Copy</code> trait，
+            赋值是真复制，旧变量仍可用。堆上的大数据类型一般是 Move。
+          </p>
+
+          <div class="quiz" data-answer="b" data-explain=" String 被 move 到 take 函数后，main 里不能再使用 s。">
+            <h4>小测验：下面哪段能通过编译？</h4>
+            <button class="quiz-option" data-value="a">fn take(s: String) {} let s = String::from("a"); take(s); println!("{s}");</button>
+            <button class="quiz-option" data-value="b">fn take(s: String) {} let s = String::from("a"); take(s.clone()); println!("{s}");</button>
+            <button class="quiz-option" data-value="c">两者都不能</button>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="chapter-nav">
+            <a href="#setup"><span class="dir">← 上一章</span>安装</a>
+            <a href="#borrow" class="next"><span class="dir">下一章 →</span>借用</a>
+          </div>
+        </section>
+
+        <!-- ═══════ 03 BORROW ═══════ -->
+        <section class="section" id="borrow">
+          <h2><span class="ch-num">CHAPTER 03</span>借用与引用 —— 用，但不搬走</h2>
+          <p class="lead">
+            总不能每传一次函数就 move 一次。解决办法：<strong>借用（borrow）</strong>——
+            给别人一个「临时通行证」<code class="inline">&amp;T</code> 或 <code class="inline">&amp;mut T</code>，数据还归你。
+          </p>
+
+          <div class="diagram">
+            <div class="diagram-title">借用检查器的两道闸门</div>
+            <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg">
+              <rect x="20" y="40" width="100" height="70" rx="10" fill="#1a2029" stroke="#e05d38" stroke-width="2"/>
+              <text x="70" y="72" text-anchor="middle" fill="#e8e4dc" font-size="13" font-family="Syne,sans-serif" font-weight="700">数据 owner</text>
+              <text x="70" y="92" text-anchor="middle" fill="#8b939e" font-size="11">s: String</text>
+
+              <path d="M130 75 H180" stroke="#e05d38" stroke-width="2" marker-end="url(#arrow)"/>
+              <defs>
+                <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#e05d38"/>
+                </marker>
+              </defs>
+
+              <rect x="190" y="20" width="200" height="50" rx="8" fill="rgba(91,163,217,0.12)" stroke="#5ba3d9"/>
+              <text x="290" y="50" text-anchor="middle" fill="#5ba3d9" font-size="12" font-family="JetBrains Mono,monospace">&amp;s  只读借用 × N</text>
+
+              <rect x="190" y="90" width="200" height="50" rx="8" fill="rgba(232,168,74,0.12)" stroke="#e8a84a"/>
+              <text x="290" y="120" text-anchor="middle" fill="#e8a84a" font-size="12" font-family="JetBrains Mono,monospace">&amp;mut s  可变 × 1</text>
+
+              <path d="M400 75 H450" stroke="#3d4a5c" stroke-width="2"/>
+              <rect x="460" y="40" width="230" height="70" rx="10" fill="#1a2029" stroke="#3dba8b" stroke-width="1.5"/>
+              <text x="575" y="70" text-anchor="middle" fill="#3dba8b" font-size="12" font-family="Syne,sans-serif" font-weight="700">规则：二选一</text>
+              <text x="575" y="90" text-anchor="middle" fill="#8b939e" font-size="11">多个 &amp;  或  一个 &amp;mut</text>
+            </svg>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>borrow.rs</span></div>
+            <pre><code><span class="kw">fn</span> <span class="fn">len</span>(s: <span class="kw">&amp;</span>String) -&gt; usize {
+    s.len() <span class="cm">// 只读，不拿走所有权</span>
+}
+
+<span class="kw">fn</span> <span class="fn">push_bang</span>(s: <span class="kw">&amp;mut</span> String) {
+    s.push(<span class="st">'!'</span>);
+}
+
+<span class="kw">fn</span> <span class="fn">main</span>() {
+    <span class="kw">let mut</span> s = String::from(<span class="st">"hello"</span>);
+    <span class="kw">let</span> n = len(<span class="kw">&amp;</span>s);       <span class="cm">// 不可变借用</span>
+    push_bang(<span class="kw">&amp;mut</span> s);     <span class="cm">// 可变借用（前一个借用已结束）</span>
+    println!(<span class="st">"{n} {s}"</span>);     <span class="cm">// s 还在</span>
+}</code></pre>
+          </div>
+
+          <h3 id="lab-borrow">实验室：借用时内存里有几根箭头</h3>
+          <p>观察：调用 <code class="inline">len(&amp;s)</code> 时栈上多出参数引用，返回后引用消失，owner 仍在。</p>
+          <div class="playground" data-demo="borrow-shared" id="pg-borrow"></div>
+
+          <h3 id="lab-conflict">实验室：为什么不能同时 &amp; 和 &amp;mut</h3>
+          <p>这一步会走到「编译错误」——看清冲突发生时内存上同时存在的借用。</p>
+          <div class="playground" data-demo="borrow-conflict" id="pg-conflict"></div>
+
+          <h3 id="lab-param">增强②：改参数，看借用检查结果</h3>
+          <p>勾选 mut / 不可变借用 / 可变借用 / 是否同时使用，点「分析」；也可 ↗ Playground 真编译。</p>
+          <div data-param-lab></div>
+
+          <h3>Slice：借「一段」而不是整个</h3>
+          <p>
+            <code class="inline">&amp;str</code>、<code class="inline">&amp;[T]</code> 是切片——指向已有数据的一小段视图。
+            函数参数优先用 <code class="inline">&amp;str</code> 而不是 <code class="inline">&amp;String</code>，更灵活（字符串字面量也能传）。
+          </p>
+
+          <div class="callout warn">
+            <div class="callout-icon">⚠️</div>
+            <div>
+              <strong>悬垂引用？编译器说不</strong>
+              <p>
+                不能返回指向局部变量的引用——函数结束局部变量就 drop 了。
+                这正是下一章「生命周期」要解决的问题：证明「引用不会比数据活得更久」。
+              </p>
+            </div>
+          </div>
+
+          <div class="chapter-nav">
+            <a href="#ownership"><span class="dir">← 上一章</span>所有权</a>
+            <a href="#lifetime" class="next"><span class="dir">下一章 →</span>生命周期</a>
+          </div>
+        </section>
+
+        <!-- ═══════ 04 LIFETIME ═══════ -->
+        <section class="section" id="lifetime">
+          <h2><span class="ch-num">CHAPTER 04</span>生命周期 —— 引用的「保质期标签」</h2>
+          <p class="lead">
+            生命周期（lifetime）不是「让数据活多久」，而是<strong>给编译器看的标注</strong>：
+            说明多个引用之间「谁必须活得比谁久」。大多数时候编译器能自己推断（elision），你只需在歧义时写 <code class="inline">'a</code>。
+          </p>
+
+          <h3>动画：合法 vs 非法的引用寿命</h3>
+          <div class="demo-panel">
+            <div class="demo-controls">
+              <button class="demo-btn active" data-lt="valid">✅ 合法场景</button>
+              <button class="demo-btn" data-lt="invalid">❌ 悬垂引用</button>
+            </div>
+            <div id="lt-valid">
+              <div class="lifetime-viz">
+                <div class="lt-row">
+                  <div class="lt-name">x 数据</div>
+                  <div class="lt-bar-track"><div class="lt-bar a">'b 数据活着</div></div>
+                </div>
+                <div class="lt-row">
+                  <div class="lt-name">r 引用</div>
+                  <div class="lt-bar-track"><div class="lt-bar c">'a 引用区间</div></div>
+                </div>
+              </div>
+            </div>
+            <div id="lt-invalid" style="display:none">
+              <div class="lifetime-viz">
+                <div class="lt-row">
+                  <div class="lt-name">r 引用</div>
+                  <div class="lt-bar-track"><div class="lt-bar a">'a 想活很久</div></div>
+                </div>
+                <div class="lt-row">
+                  <div class="lt-name">x 数据</div>
+                  <div class="lt-bar-track"><div class="lt-bar b">'b 早就没了</div></div>
+                </div>
+                <div class="lt-row">
+                  <div class="lt-name">冲突</div>
+                  <div class="lt-bar-track"><div class="lt-bar bad">r 还在用，x 已 drop</div></div>
+                </div>
+              </div>
+            </div>
+            <div class="demo-status ok" id="lt-msg">数据 x 的生命周期覆盖引用 r → 合法</div>
+          </div>
+
+          <h3>经典例子：longest 函数</h3>
+          <p>返回两个字符串切片中较长的那个——返回值可能来自 x 也可能来自 y，编译器需要你「立字据」：</p>
+          <div class="code-block">
+            <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>lifetime 标注</span></div>
+            <pre><code><span class="cm">// 'a 的含义：返回的引用，至少和 x、y 中「活得较短的那个」一样久</span>
+<span class="kw">fn</span> <span class="fn">longest</span>&lt;<span class="ty">'a</span>&gt;(x: <span class="kw">&amp;</span><span class="ty">'a</span> str, y: <span class="kw">&amp;</span><span class="ty">'a</span> str) -&gt; <span class="kw">&amp;</span><span class="ty">'a</span> str {
+    <span class="kw">if</span> x.len() &gt; y.len() { x } <span class="kw">else</span> { y }
+}</code></pre>
+          </div>
+
+          <h3 id="lab-life-ok">实验室：合法生命周期（r 指向还活着的数据）</h3>
+          <div class="playground" data-demo="lifetime-ok" id="pg-life-ok"></div>
+
+          <h3 id="lab-life-bad">实验室：悬垂引用如何被拒</h3>
+          <p>对比上一实验室：数据先死、引用还想用 → 编译器 E0597。</p>
+          <div class="playground" data-demo="lifetime-bad" id="pg-life-bad"></div>
+
+          <div class="callout core">
+            <div class="callout-icon">🧠</div>
+            <div>
+              <strong>大白话记法</strong>
+              <p>
+                <code class="inline">'a</code> 不是魔法，是「关系说明书」。
+                你告诉编译器：返回值的保质期 = 两个参数里较短的那个。
+                这样调用方就不能在短命参数死后还拿着返回值。上面两个实验室把「合法 / 非法」的内存画面钉死。
+              </p>
+            </div>
+          </div>
+
+          <h3>结构体里存引用：必须带生命周期</h3>
+          <div class="code-block">
+            <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>struct + lifetime</span></div>
+            <pre><code><span class="kw">struct</span> <span class="ty">Excerpt</span>&lt;<span class="ty">'a</span>&gt; {
+    part: <span class="kw">&amp;</span><span class="ty">'a</span> str,  <span class="cm">// Excerpt 不能比它引用的字符串活得更久</span>
+}</code></pre>
+          </div>
+
+          <h3>生命周期省略（elision）三条规则</h3>
+          <ol>
+            <li>每个引用参数各自获得一个生命周期参数</li>
+            <li>若只有一个输入生命周期，则赋给所有输出</li>
+            <li>若是方法且有 <code class="inline">&amp;self</code>，输出默认跟 self 走</li>
+          </ol>
+          <p>所以 <code class="inline">fn first_word(s: &amp;str) -&gt; &amp;str</code> 不用写 <code class="inline">'a</code>——规则 1+2 自动搞定。</p>
+
+          <div class="pills">
+            <span class="pill copper">'a / 'b 泛型寿命</span>
+            <span class="pill sky">'static 整程序寿命</span>
+            <span class="pill mint">elision 省略规则</span>
+          </div>
+
+          <div class="callout warn">
+            <div class="callout-icon">⚠️</div>
+            <div>
+              <strong>别滥用 'static</strong>
+              <p>
+                报错提示加 <code class="inline">'static</code> 时先冷静：多半是生命周期不匹配，而不是真的需要「活到程序结束」。
+                字符串字面量才是天然的 <code class="inline">&amp;'static str</code>。
+              </p>
+            </div>
+          </div>
+
+          <div class="chapter-nav">
+            <a href="#borrow"><span class="dir">← 上一章</span>借用</a>
+            <a href="#types" class="next"><span class="dir">下一章 →</span>类型系统</a>
+          </div>
+        </section>
+
+        <!-- ═══════ 05 TYPES ═══════ -->
+        <section class="section" id="types">
+          <h2><span class="ch-num">CHAPTER 05</span>类型 · 枚举 · 模式匹配</h2>
+          <p class="lead">Rust 的类型系统很「啰嗦」，但这种啰嗦会换成运行时的安心。三个天天用的武器：struct、enum、match。</p>
+
+          <div class="code-block">
+            <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>enum + match</span></div>
+            <pre><code><span class="kw">enum</span> <span class="ty">Message</span> {
+    Quit,
+    Move { x: i32, y: i32 },
+    Write(String),
+}
+
+<span class="kw">fn</span> <span class="fn">handle</span>(msg: Message) {
+    <span class="kw">match</span> msg {
+        Message::Quit =&gt; println!(<span class="st">"bye"</span>),
+        Message::Move { x, y } =&gt; println!(<span class="st">"{x},{y}"</span>),
+        Message::Write(s) =&gt; println!(<span class="st">"{s}"</span>),
+        <span class="cm">// 必须覆盖所有分支，或用 _</span>
+    }
+}</code></pre>
+          </div>
+
+          <h3>Option 与 Result：没有 null 的世界</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>类型</th><th>含义</th><th>常见处理</th></tr></thead>
+              <tbody>
+                <tr><td><code class="inline">Option&lt;T&gt;</code></td><td>有值 Some(T) 或没有 None</td><td>match / if let / ? / unwrap</td></tr>
+                <tr><td><code class="inline">Result&lt;T,E&gt;</code></td><td>成功 Ok(T) 或失败 Err(E)</td><td>? 向上传播，或 map_err</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>没有 null 指针，强迫你处理「没有」和「失败」——企业级代码里这是巨大的减负。</p>
+
+          <div class="chapter-nav">
+            <a href="#lifetime"><span class="dir">← 上一章</span>生命周期</a>
+            <a href="#traits" class="next"><span class="dir">下一章 →</span>Trait</a>
+          </div>
+        </section>
+
+        <!-- ═══════ 06 TRAITS ═══════ -->
+        <section class="section" id="traits">
+          <h2><span class="ch-num">CHAPTER 06</span>Trait 与 impl —— 接口与实现</h2>
+          <p class="lead">
+            Trait ≈ 其他语言的 interface，但更强：可以有默认实现、可以作为约束（bound）、
+            可以做动态分发（trait object）。impl 则是「给类型装能力」。
+          </p>
+
+          <div class="diagram">
+            <div class="diagram-title">Trait 像「能力插头」</div>
+            <svg viewBox="0 0 700 180" xmlns="http://www.w3.org/2000/svg">
+              <rect x="250" y="20" width="200" height="50" rx="10" fill="rgba(224,93,56,0.15)" stroke="#e05d38" stroke-width="2"/>
+              <text x="350" y="50" text-anchor="middle" fill="#e05d38" font-family="Syne,sans-serif" font-weight="700">trait Summarize</text>
+
+              <path d="M350 70 V95" stroke="#3d4a5c" stroke-width="2"/>
+              <path d="M150 95 H550" stroke="#3d4a5c" stroke-width="2"/>
+              <path d="M150 95 V110" stroke="#3d4a5c" stroke-width="2"/>
+              <path d="M350 95 V110" stroke="#3d4a5c" stroke-width="2"/>
+              <path d="M550 95 V110" stroke="#3d4a5c" stroke-width="2"/>
+
+              <rect x="70" y="115" width="160" height="45" rx="8" fill="#1a2029" stroke="#5ba3d9"/>
+              <text x="150" y="143" text-anchor="middle" fill="#5ba3d9" font-size="13">impl for NewsArticle</text>
+              <rect x="270" y="115" width="160" height="45" rx="8" fill="#1a2029" stroke="#3dba8b"/>
+              <text x="350" y="143" text-anchor="middle" fill="#3dba8b" font-size="13">impl for Tweet</text>
+              <rect x="470" y="115" width="160" height="45" rx="8" fill="#1a2029" stroke="#e8a84a"/>
+              <text x="550" y="143" text-anchor="middle" fill="#e8a84a" font-size="13">impl for BlogPost</text>
+            </svg>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header">
+              <div class="dots"><span></span><span></span><span></span></div>
+              <span>trait + generic bound</span>
+            </div>
+            <pre><code><span class="kw">trait</span> <span class="ty">Greet</span> {
+    <span class="kw">fn</span> <span class="fn">greet</span>(&amp;self) -&gt; String;
+}
+
+<span class="kw">struct</span> <span class="ty">User</span> {
+    name: String,
+}
+
+<span class="kw">impl</span> Greet <span class="kw">for</span> User {
+    <span class="kw">fn</span> <span class="fn">greet</span>(&amp;self) -&gt; String {
+        format!(<span class="st">"Hi, {}"</span>, self.name)
+    }
+}
+
+<span class="cm">// 静态分发：泛型 + trait bound，编译期单态化</span>
+<span class="kw">fn</span> <span class="fn">say</span>&lt;T: Greet&gt;(x: &amp;T) {
+    println!(<span class="st">"{}"</span>, x.greet());
+}
+
+<span class="cm">// 动态分发：trait object，运行时通过 vtable 调方法</span>
+<span class="kw">fn</span> <span class="fn">say_dyn</span>(x: &amp;<span class="kw">dyn</span> Greet) {
+    println!(<span class="st">"{}"</span>, x.greet());
+}
+
+<span class="kw">fn</span> <span class="fn">main</span>() {
+    <span class="kw">let</span> u = User {
+        name: String::from(<span class="st">"Ada"</span>),
+    };
+    say(&amp;u);
+    say_dyn(&amp;u);
+}</code></pre>
+          </div>
+
+          <h3>企业里最常见的几个 Trait</h3>
+          <div class="concept-grid">
+            <div class="concept-card"><h4>Debug / Display</h4><p>打印与格式化</p></div>
+            <div class="concept-card"><h4>Clone / Copy</h4><p>复制策略</p></div>
+            <div class="concept-card"><h4>From / Into</h4><p>类型转换</p></div>
+            <div class="concept-card"><h4>Iterator</h4><p>遍历与惰性管道</p></div>
+            <div class="concept-card"><h4>Send / Sync</h4><p>跨线程安全标记</p></div>
+            <div class="concept-card"><h4>Error</h4><p>错误类型统一接口</p></div>
+          </div>
+
+          <div class="callout tip">
+            <div class="callout-icon">💡</div>
+            <div>
+              <strong>derive 宏省掉样板</strong>
+              <p><code class="inline">#[derive(Debug, Clone, PartialEq)]</code> 让编译器帮你生成常用 impl，企业代码里到处都是。</p>
+            </div>
+          </div>
+
+          <h3>增强①：静态分发 vs 动态分发（双栏）</h3>
+          <div data-compare="static-vs-dyn"></div>
+
+          <div class="chapter-nav">
+            <a href="#types"><span class="dir">← 上一章</span>类型</a>
+            <a href="#errors" class="next"><span class="dir">下一章 →</span>错误处理</a>
+          </div>
+        </section>
+
+        <!-- ═══════ 07 ERRORS ═══════ -->
+        <section class="section" id="errors">
+          <h2><span class="ch-num">CHAPTER 07</span>错误处理 —— 可恢复 vs 崩溃</h2>
+          <p class="lead">Rust 把错误分成两类：可恢复用 <code class="inline">Result</code>，不可恢复用 <code class="inline">panic!</code>。企业代码几乎全是 Result + <code class="inline">?</code>。</p>
+
+          <div class="code-block">
+            <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>? 运算符</span></div>
+            <pre><code><span class="kw">use</span> std::fs::File;
+<span class="kw">use</span> std::io::{self, Read};
+
+<span class="kw">fn</span> <span class="fn">read_username</span>(path: &amp;str) -&gt; Result&lt;String, io::Error&gt; {
+    <span class="kw">let mut</span> f = File::open(path)?;  <span class="cm">// 失败就提前 return Err</span>
+    <span class="kw">let mut</span> s = String::new();
+    f.read_to_string(&amp;<span class="kw">mut</span> s)?;
+    Ok(s)
+}</code></pre>
+          </div>
+
+          <h3 id="lab-result">实验室：? 如何改变控制流</h3>
+          <p>成功路径：parse → 解包 Ok → 返回端口号。观察调用栈层层返回。</p>
+          <div class="playground" data-demo="result-try" id="pg-result"></div>
+
+          <h3 id="lab-errors">增强⑤：错误信息翻译器</h3>
+          <p>点错误码，用大白话解释编译器在说什么、怎么改，并可去 Playground 复现。</p>
+          <div data-err-lab></div>
+
+          <div class="steps">
+            <div class="step">
+              <div>
+                <h4>库代码：返回 Result，别 panic</h4>
+                <p>调用方决定怎么办。panic 会炸线程，不适合库。</p>
+              </div>
+            </div>
+            <div class="step">
+              <div>
+                <h4>二进制入口：集中处理错误</h4>
+                <p>main 里 unwrap_or_else / if let Err，打印友好信息后 exit(1)。</p>
+              </div>
+            </div>
+            <div class="step">
+              <div>
+                <h4>用 thiserror / anyhow（生态惯例）</h4>
+                <p>库用 thiserror 定义错误类型；应用用 anyhow 快速组合。企业项目几乎标配。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="chapter-nav">
+            <a href="#traits"><span class="dir">← 上一章</span>Trait</a>
+            <a href="#modules" class="next"><span class="dir">下一章 →</span>模块</a>
+          </div>
+        </section>
+
+        <!-- ═══════ 08 MODULES ═══════ -->
+        <section class="section" id="modules">
+          <h2><span class="ch-num">CHAPTER 08</span>模块系统 —— 代码怎么长得大而不乱</h2>
+          <p class="lead">
+            官方四级概念：
+            <strong>Package → Crate → Module → Path</strong>。
+            搞混它们是新手最常见的卡点。
+          </p>
+
+          <div class="diagram">
+            <div class="diagram-title">从大到小：Package / Crate / Module</div>
+            <svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg">
+              <rect x="20" y="20" width="680" height="220" rx="14" fill="#12161c" stroke="#e05d38" stroke-width="2"/>
+              <text x="40" y="48" fill="#e05d38" font-family="Syne,sans-serif" font-weight="700" font-size="14">Package（Cargo.toml 管的那一坨）</text>
+
+              <rect x="40" y="70" width="300" height="150" rx="10" fill="#1a2029" stroke="#5ba3d9" stroke-width="1.5"/>
+              <text x="55" y="95" fill="#5ba3d9" font-family="Syne,sans-serif" font-weight="700" font-size="13">bin crate · src/main.rs</text>
+              <rect x="55" y="110" width="120" height="40" rx="6" fill="rgba(91,163,217,0.12)" stroke="#5ba3d9"/>
+              <text x="115" y="135" text-anchor="middle" fill="#8b939e" font-size="11">mod cli</text>
+              <rect x="185" y="110" width="120" height="40" rx="6" fill="rgba(91,163,217,0.12)" stroke="#5ba3d9"/>
+              <text x="245" y="135" text-anchor="middle" fill="#8b939e" font-size="11">mod config</text>
+              <text x="55" y="175" fill="#5c6570" font-size="11">可执行入口</text>
+
+              <rect x="380" y="70" width="300" height="150" rx="10" fill="#1a2029" stroke="#3dba8b" stroke-width="1.5"/>
+              <text x="395" y="95" fill="#3dba8b" font-family="Syne,sans-serif" font-weight="700" font-size="13">lib crate · src/lib.rs</text>
+              <rect x="395" y="110" width="120" height="40" rx="6" fill="rgba(61,186,139,0.12)" stroke="#3dba8b"/>
+              <text x="455" y="135" text-anchor="middle" fill="#8b939e" font-size="11">pub mod api</text>
+              <rect x="525" y="110" width="120" height="40" rx="6" fill="rgba(61,186,139,0.12)" stroke="#3dba8b"/>
+              <text x="585" y="135" text-anchor="middle" fill="#8b939e" font-size="11">pub mod domain</text>
+              <text x="395" y="175" fill="#5c6570" font-size="11">可被外部依赖引用</text>
+            </svg>
+          </div>
+
+          <h3>文件怎么拆</h3>
+          <div class="file-tree">
+<span class="dir">src/</span>
+├── <span class="file">lib.rs</span>           <span class="comment">// crate 根：声明 mod 并 re-export</span>
+├── <span class="dir">domain/</span>
+│   ├── <span class="file">mod.rs</span>       <span class="comment">// 或 domain.rs + domain/</span>
+│   └── <span class="file">user.rs</span>
+└── <span class="file">api.rs</span>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>src/lib.rs</span></div>
+            <pre><code><span class="kw">mod</span> domain;          <span class="cm">// 私有模块</span>
+<span class="kw">pub mod</span> api;         <span class="cm">// 对外公开</span>
+
+<span class="kw">pub use</span> domain::user::User;  <span class="cm">// 重导出，外部写 use mylib::User</span></code></pre>
+          </div>
+
+          <h3>可见性：默认私有</h3>
+          <ul>
+            <li>不加 <code class="inline">pub</code>：只有当前模块及子模块能用</li>
+            <li><code class="inline">pub</code>：外部可见</li>
+            <li><code class="inline">pub(crate)</code>：仅本 crate 内</li>
+            <li><code class="inline">pub(super)</code>：仅父模块</li>
+          </ul>
+
+          <div class="callout official">
+            <div class="callout-icon">📘</div>
+            <div>
+              <strong>路径</strong>
+              <p>
+                <code class="inline">crate::</code> 从 crate 根、
+                <code class="inline">super::</code> 从父模块、
+                <code class="inline">self::</code> 当前模块。
+                用 <code class="inline">use</code> 把路径拉进作用域，代码更干净。
+              </p>
+            </div>
+          </div>
+
+          <div class="chapter-nav">
+            <a href="#errors"><span class="dir">← 上一章</span>错误</a>
+            <a href="#cargo" class="next"><span class="dir">下一章 →</span>Cargo</a>
+          </div>
+        </section>
+
+        <!-- ═══════ 09 CARGO ═══════ -->
+        <section class="section" id="cargo">
+          <h2><span class="ch-num">CHAPTER 09</span>Cargo 包管理与依赖</h2>
+          <p class="lead">Cargo 是 Rust 的包管理器 + 构建系统。企业里你 80% 的日常操作都是 cargo 子命令。</p>
+
+          <div data-tabs>
+            <div class="tabs">
+              <button class="tab-btn active" data-tab="toml">Cargo.toml</button>
+              <button class="tab-btn" data-tab="deps">依赖类型</button>
+              <button class="tab-btn" data-tab="feat">Features</button>
+            </div>
+            <div class="tab-panel active" data-panel="toml">
+              <div class="code-block">
+                <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>Cargo.toml</span></div>
+            <pre><code><span class="kw">[package]</span>
+name = <span class="st">"myapp"</span>
+version = <span class="st">"0.1.0"</span>
+edition = <span class="st">"2021"</span>
+
+<span class="kw">[dependencies]</span>
+serde = { version = <span class="st">"1"</span>, features = [<span class="st">"derive"</span>] }
+tokio = { version = <span class="st">"1"</span>, features = [<span class="st">"full"</span>] }
+anyhow = <span class="st">"1"</span>
+
+<span class="kw">[dev-dependencies]</span>
+pretty_assertions = <span class="st">"1"</span>  <span class="cm"># 仅测试用</span></code></pre>
+              </div>
+            </div>
+            <div class="tab-panel" data-panel="deps">
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>写法</th><th>场景</th></tr></thead>
+                  <tbody>
+                    <tr><td><code class="inline">serde = "1"</code></td><td>crates.io 上的版本（语义化）</td></tr>
+                    <tr><td><code class="inline">{ path = "../core" }</code></td><td>本地路径（Workspace 内部）</td></tr>
+                    <tr><td><code class="inline">{ git = "https://..." }</code></td><td>直接依赖 git 仓库</td></tr>
+                    <tr><td><code class="inline">[dev-dependencies]</code></td><td>测试/示例专用，不进发布产物</td></tr>
+                    <tr><td><code class="inline">[build-dependencies]</code></td><td>build.rs 编译期依赖</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="tab-panel" data-panel="feat">
+              <p>Features 是条件编译开关，用来裁剪依赖体积：</p>
+              <div class="code-block">
+                <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>features</span></div>
+            <pre><code><span class="kw">[features]</span>
+default = [<span class="st">"json"</span>]
+json = [<span class="st">"dep:serde_json"</span>]
+full = [<span class="st">"json"</span>, <span class="st">"metrics"</span>]
+
+<span class="cm"># 使用：cargo build --features full</span>
+<span class="cm"># 代码里：#[cfg(feature = "json")]</span></code></pre>
+              </div>
+            </div>
+          </div>
+
+          <h3>Cargo.lock 是什么？</h3>
+          <p>
+            锁定「实际解析到的精确版本」。
+            <strong>二进制应用应提交 lock 文件</strong>（可复现构建）；
+            纯库项目通常不提交（让下游决定版本）。Workspace 只有根上一个 lock。
+          </p>
+
+          <h3 id="lab-cargo">增强⑥：Cargo 命令沙盒</h3>
+          <p>假终端：试 <code class="inline">cargo add</code>、<code class="inline">cargo build</code>、<code class="inline">ls</code> 等，右侧目录树同步更新。</p>
+          <div data-cargo-lab></div>
+
+          <div class="chapter-nav">
+            <a href="#modules"><span class="dir">← 上一章</span>模块</a>
+            <a href="#binlib" class="next"><span class="dir">下一章 →</span>bin + lib</a>
+          </div>
+        </section>
+
+        <!-- ═══════ 10 BIN + LIB ═══════ -->
+        <section class="section" id="binlib">
+          <h2><span class="ch-num">CHAPTER 10</span>同时是二进制和库 —— 企业标配模式</h2>
+          <p class="lead">
+            官方强烈推荐：把逻辑放进 <code class="inline">lib.rs</code>，<code class="inline">main.rs</code> 只做「接线」。
+            这样既能 <code class="inline">cargo run</code> 出可执行文件，又能被其他 crate / 集成测试引用。
+          </p>
+
+          <div class="file-tree">
+<span class="dir">minigrep/</span>                    <span class="comment">← 一个 Package</span>
+├── <span class="file">Cargo.toml</span>
+└── <span class="dir">src/</span>
+    ├── <span class="file key">lib.rs</span>             <span class="comment">← 库 crate：业务逻辑 + pub API</span>
+    └── <span class="file key">main.rs</span>            <span class="comment">← 二进制 crate：解析参数、调 lib、处理错误</span>
+          </div>
+
+          <div class="compare">
+            <div class="compare-card">
+              <h4>src/lib.rs（大脑）</h4>
+              <div class="code-block" style="margin:0;box-shadow:none">
+                <code><span class="kw">pub struct</span> Config { <span class="cm">/* ... */</span> }
+
+<span class="kw">impl</span> Config {
+  <span class="kw">pub fn</span> <span class="fn">build</span>(args: &amp;[String])
+    -&gt; Result&lt;Config, &amp;<span class="ty">'static</span> str&gt; { ... }
+}
+
+<span class="kw">pub fn</span> <span class="fn">run</span>(config: Config)
+  -&gt; Result&lt;(), Box&lt;<span class="kw">dyn</span> std::error::Error&gt;&gt; {
+  <span class="cm">// 真正干活</span>
+  Ok(())
+}</code>
+              </div>
+            </div>
+            <div class="compare-card">
+              <h4>src/main.rs（外壳）</h4>
+              <div class="code-block" style="margin:0;box-shadow:none">
+                <code><span class="kw">use</span> minigrep::{Config, run};
+<span class="kw">use</span> std::{env, process};
+
+<span class="kw">fn</span> <span class="fn">main</span>() {
+  <span class="kw">let</span> args: Vec&lt;String&gt; =
+    env::args().collect();
+  <span class="kw">let</span> config = Config::build(&amp;args)
+    .unwrap_or_else(|e| {
+      eprintln!(<span class="st">"{e}"</span>);
+      process::exit(1);
+    });
+  <span class="kw">if let</span> Err(e) = run(config) {
+    eprintln!(<span class="st">"{e}"</span>);
+    process::exit(1);
+  }
+}</code>
+              </div>
+            </div>
+          </div>
+
+          <div class="callout core">
+            <div class="callout-icon">🎯</div>
+            <div>
+              <strong>为什么企业都这么干？</strong>
+              <p>
+                1. <b>可测试</b>：集成测试能 <code class="inline">use myapp::...</code>，纯 bin 做不到<br>
+                2. <b>可复用</b>：别的工具、服务、WASM 绑定都能链这个 lib<br>
+                3. <b>职责清晰</b>：main 管进程生命周期，lib 管业务
+              </p>
+            </div>
+          </div>
+
+          <h3>多个二进制？用 src/bin/</h3>
+          <div class="file-tree">
+<span class="dir">src/</span>
+├── <span class="file">lib.rs</span>
+├── <span class="file">main.rs</span>           <span class="comment">// 默认二进制，名字 = package 名</span>
+└── <span class="dir">bin/</span>
+    ├── <span class="file">admin.rs</span>       <span class="comment">// cargo run --bin admin</span>
+    └── <span class="file">migrate.rs</span>     <span class="comment">// cargo run --bin migrate</span>
+          </div>
+
+          <div class="chapter-nav">
+            <a href="#cargo"><span class="dir">← 上一章</span>Cargo</a>
+            <a href="#testing" class="next"><span class="dir">下一章 →</span>测试</a>
+          </div>
+        </section>
+
+        <!-- ═══════ 10b TESTING ═══════ -->
+        <section class="section" id="testing">
+          <h2><span class="ch-num">CHAPTER 10b</span>测试 —— bin+lib 的闭环意义</h2>
+          <p class="lead">没有 lib，集成测试很难 <code class="inline">use</code> 你的逻辑。企业里：单测贴着模块，集成测在 <code class="inline">tests/</code>。</p>
+
+          <div class="code-block">
+            <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>单元测试</span></div>
+            <pre><code><span class="kw">pub fn</span> <span class="fn">add</span>(a: i32, b: i32) -&gt; i32 {
+    a + b
+}
+
+<span class="at">#[cfg(test)]</span>
+<span class="kw">mod</span> tests {
+    <span class="kw">use super</span>::*;
+
+    <span class="at">#[test]</span>
+    <span class="kw">fn</span> <span class="fn">adds</span>() {
+        assert_eq!(add(2, 2), 4);
+    }
+}</code></pre>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>tests/integration.rs · 集成测试</span></div>
+            <pre><code><span class="kw">use</span> my_core::{User, UserService};
+<span class="cm">// 用内存 Repo 注入，不连真数据库</span>
+
+<span class="at">#[tokio::test]</span>
+<span class="kw">async fn</span> <span class="fn">register_user</span>() {
+    <span class="cm">// let svc = UserService::new(Arc::new(InMemoryUserRepo::new()));</span>
+    <span class="cm">// assert!(svc.register(...).await.is_ok());</span>
+}</code></pre>
+          </div>
+
+          <div class="callout tip">
+            <div class="callout-icon">💡</div>
+            <div>
+              <strong>测 trait 端口</strong>
+              <p>core 只依赖 <code class="inline">UserRepo</code> trait → 测试注入内存实现。这就是企业示例里 InMemoryUserRepo 的意义。</p>
+            </div>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>常用命令</span></div>
+            <pre><code>cargo test
+cargo test --workspace
+cargo test -p my-core
+cargo test adds -- --nocapture</code></pre>
+          </div>
+
+          <div class="chapter-nav">
+            <a href="#binlib"><span class="dir">← 上一章</span>bin+lib</a>
+            <a href="#macros" class="next"><span class="dir">下一章 →</span>宏</a>
+          </div>
+        </section>
+
+        <!-- ═══════ 11 MACROS ═══════ -->
+        <section class="section" id="macros">
+          <h2><span class="ch-num">CHAPTER 11</span>宏 —— 写代码的代码</h2>
+          <p class="lead">
+            宏在编译期展开，不是运行期反射。
+            你天天写的 <code class="inline">println!</code>、<code class="inline">vec!</code>、<code class="inline">#[derive(Debug)]</code> 都是宏。
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>种类</th><th>写法</th><th>干什么</th></tr></thead>
+              <tbody>
+                <tr><td>声明宏</td><td><code class="inline">macro_rules!</code></td><td>模式匹配式代码模板，如 vec!</td></tr>
+                <tr><td>过程宏 · derive</td><td><code class="inline">#[derive(...)]</code></td><td>给类型自动生成 trait impl</td></tr>
+                <tr><td>过程宏 · attribute</td><td><code class="inline">#[tokio::main]</code></td><td>改写函数/模块</td></tr>
+                <tr><td>过程宏 · function-like</td><td><code class="inline">sqlx::query!(...)</code></td><td>像函数，但是编译期执行</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>macro_rules 小例子</span></div>
+            <pre><code><span class="kw">macro_rules!</span> <span class="fn">say_hello</span> {
+    () =&gt; {
+        println!(<span class="st">"Hello!"</span>);
+    };
+    ($name:expr) =&gt; {
+        println!(<span class="st">"Hello, {}!"</span>, $name);
+    };
+}
+
+<span class="kw">fn</span> <span class="fn">main</span>() {
+    say_hello!();
+    say_hello!(<span class="st">"Rust"</span>);
+}</code></pre>
+          </div>
+
+          <div class="callout tip">
+            <div class="callout-icon">💡</div>
+            <div>
+              <strong>学习优先级</strong>
+              <p>
+                先会<strong>用</strong>宏（println、derive、tokio::main），再学写简单 macro_rules。
+                过程宏（syn/quote）属于进阶，等你写库或 DSL 再深入。
+              </p>
+            </div>
+          </div>
+
+          <div class="chapter-nav">
+            <a href="#binlib"><span class="dir">← 上一章</span>bin+lib</a>
+            <a href="#async" class="next"><span class="dir">下一章 →</span>异步</a>
+          </div>
+        </section>
+
+        <!-- ═══════ 12 ASYNC ═══════ -->
+        <section class="section" id="async">
+          <h2><span class="ch-num">CHAPTER 12</span>异步 Async —— 用一个线程干很多 IO</h2>
+          <p class="lead">
+            异步不是「多线程的替代品」，而是<strong>在等待 IO 时别把线程卡住</strong>。
+            Rust 的 async 是零成本的状态机；运行时（Tokio 等）负责调度。
+          </p>
+
+          <div class="diagram">
+            <div class="diagram-title">同步 vs 异步：时间线对比</div>
+            <div class="async-lanes" id="async-anim">
+              <div class="lane">
+                <div class="lane-name">同步线程</div>
+                <div class="lane-track">
+                  <div class="task-block cpu" style="left:2%;width:18%">CPU</div>
+                  <div class="task-block io" style="left:20%;width:40%">阻塞等 IO…</div>
+                  <div class="task-block cpu" style="left:60%;width:18%">CPU</div>
+                  <div class="task-block io" style="left:78%;width:20%">等…</div>
+                </div>
+              </div>
+              <div class="lane">
+                <div class="lane-name">async 任务A</div>
+                <div class="lane-track">
+                  <div class="task-block cpu" style="left:2%;width:15%">work</div>
+                  <div class="task-block wait" style="left:17%;width:30%">.await</div>
+                  <div class="task-block cpu" style="left:47%;width:15%">work</div>
+                </div>
+              </div>
+              <div class="lane">
+                <div class="lane-name">async 任务B</div>
+                <div class="lane-track">
+                  <div class="task-block cpu" style="left:17%;width:14%">work</div>
+                  <div class="task-block wait" style="left:31%;width:16%">.await</div>
+                  <div class="task-block cpu" style="left:62%;width:18%">work</div>
+                </div>
+              </div>
+              <div class="lane">
+                <div class="lane-name">同一线程</div>
+                <div class="lane-track">
+                  <div class="task-block cpu" style="left:2%;width:15%;background:#9b7ed9">A</div>
+                  <div class="task-block cpu" style="left:17%;width:14%;background:#5ba3d9">B</div>
+                  <div class="task-block cpu" style="left:47%;width:15%;background:#9b7ed9">A</div>
+                  <div class="task-block cpu" style="left:62%;width:18%;background:#5ba3d9">B</div>
+                </div>
+              </div>
+            </div>
+            <p style="font-size:0.85rem;color:var(--text-muted);margin:0.75rem 0 0">
+              条纹块 = 等待 IO（线程可去干别的）；实心块 = 真正在跑 CPU。一个线程交错执行多个任务。
+            </p>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>Tokio 最小示例</span></div>
+            <pre><code><span class="cm">// Cargo.toml: tokio = { version = "1", features = ["full"] }</span>
+
+<span class="at">#[tokio::main]</span>
+<span class="kw">async fn</span> <span class="fn">main</span>() -&gt; anyhow::Result&lt;()&gt; {
+    <span class="kw">let</span> body = reqwest::get(<span class="st">"https://httpbin.org/get"</span>)
+        .<span class="kw">await</span>?
+        .text()
+        .<span class="kw">await</span>?;
+    println!(<span class="st">"{body}"</span>);
+    Ok(())
+}</code></pre>
+          </div>
+
+          <h3 id="lab-async">实验室：.await 挂起 / 唤醒时，Future 状态机怎样</h3>
+          <p>重点看阶段：run → await(Pending) → wake → 继续 run。堆上的 Future 状态在变，线程没有傻等。</p>
+          <div class="playground" data-demo="async-await" id="pg-async"></div>
+
+          <h3>必须记住的心智模型</h3>
+          <ol>
+            <li><code class="inline">async fn</code> 返回的是 Future，<strong>不 .await 就不会跑</strong></li>
+            <li><code class="inline">.await</code> 只能在 async 上下文里用</li>
+            <li>别在 async 里跑重 CPU 计算——会卡住 executor；丢到 <code class="inline">spawn_blocking</code></li>
+            <li>跨 await 持有的数据通常要满足 Send（多线程 runtime）</li>
+          </ol>
+
+          <div class="callout warn">
+            <div class="callout-icon">⚠️</div>
+            <div>
+              <strong>async 与所有权的交叉点</strong>
+              <p>
+                Future 可能被挂起再恢复，所以不能轻易在 async 块里引用短命局部数据。
+                常见解法：拥有数据（拥有 String 而不是 &amp;str）、用 Arc 共享、或限定生命周期。
+              </p>
+            </div>
+          </div>
+
+          <div class="chapter-nav">
+            <a href="#macros"><span class="dir">← 上一章</span>宏</a>
+            <a href="#smart" class="next"><span class="dir">下一章 →</span>智能指针</a>
+          </div>
+        </section>
+
+        <!-- ═══════ 13 SMART POINTERS ═══════ -->
+        <section class="section" id="smart">
+          <h2><span class="ch-num">CHAPTER 13</span>智能指针与并发原语</h2>
+          <p class="lead">当单一所有权不够用时，标准库给了「带规则的指针」。企业代码里它们出现频率极高。</p>
+
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>类型</th><th>一句话</th><th>典型场景</th></tr></thead>
+              <tbody>
+                <tr><td><code class="inline">Box&lt;T&gt;</code></td><td>堆上唯一所有权</td><td>递归类型、大对象、trait object</td></tr>
+                <tr><td><code class="inline">Rc&lt;T&gt;</code></td><td>单线程引用计数共享</td><td>图结构（不能跨线程）</td></tr>
+                <tr><td><code class="inline">Arc&lt;T&gt;</code></td><td>多线程引用计数共享</td><td>多任务共享只读配置/状态</td></tr>
+                <tr><td><code class="inline">RefCell&lt;T&gt;</code></td><td>运行期借用检查</td><td>内部可变性（单线程）</td></tr>
+                <tr><td><code class="inline">Mutex&lt;T&gt;</code></td><td>互斥锁</td><td>多线程可变共享</td></tr>
+                <tr><td><code class="inline">RwLock&lt;T&gt;</code></td><td>读写锁</td><td>读多写少</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>企业最常见组合</span></div>
+            <pre><code><span class="kw">use</span> std::sync::Arc;
+<span class="kw">use</span> tokio::sync::Mutex;
+
+<span class="kw">struct</span> <span class="ty">AppState</span> {
+    counter: Mutex&lt;u64&gt;,
+}
+
+<span class="cm">// 多个 handler 共享同一状态</span>
+<span class="kw">let</span> state = Arc::new(AppState { counter: Mutex::new(<span class="num">0</span>) });
+<span class="kw">let</span> s2 = state.clone(); <span class="cm">// 只增加引用计数，不深拷贝</span></code></pre>
+          </div>
+
+          <h3 id="lab-arc">实验室：Arc clone 时引用计数怎么涨</h3>
+          <p>注意堆上只有一份数据，strong_count 从 1→2；最后两个 Arc 都 drop 才释放。</p>
+          <div class="playground" data-demo="arc-share" id="pg-arc"></div>
+
+          <h3 id="lab-sendsync">增强⑦：Send / Sync 红绿灯</h3>
+          <p>点类型行，看能否跨线程移动（Send）或共享（Sync）。</p>
+          <div data-sendsync></div>
+
+          <div class="chapter-nav">
+            <a href="#async"><span class="dir">← 上一章</span>异步</a>
+            <a href="#features-ci" class="next"><span class="dir">下一章 →</span>Features · CI</a>
+          </div>
+        </section>
+
+        <!-- ═══════ 13b FEATURES CI UNSAFE ═══════ -->
+        <section class="section" id="features-ci">
+          <h2><span class="ch-num">CHAPTER 13b</span>Features · thiserror · CI · Unsafe 边界</h2>
+          <p class="lead">大仓裁剪、错误类型、门禁流水线、以及「什么时候才碰 unsafe」。</p>
+
+          <h3>Feature flags 裁剪依赖</h3>
+          <div class="code-block">
+            <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>Cargo.toml</span></div>
+            <pre><code><span class="kw">[features]</span>
+default = [<span class="st">"json"</span>]
+json = [<span class="st">"dep:serde_json"</span>]
+metrics = []
+
+<span class="cm"># 代码：#[cfg(feature = "json")]</span>
+<span class="cm"># 构建：cargo build --no-default-features --features metrics</span></code></pre>
+          </div>
+
+          <h3>thiserror（库）vs anyhow（应用）</h3>
+          <div class="compare">
+            <div class="compare-card">
+              <h4>库 · thiserror</h4>
+              <div class="code-block" style="margin:0;box-shadow:none">
+                <pre><code><span class="at">#[derive(Debug, thiserror::Error)]</span>
+<span class="kw">pub enum</span> <span class="ty">AppError</span> {
+    <span class="at">#[error("not found: {0}")]</span>
+    NotFound(String),
+    <span class="at">#[error(transparent)]</span>
+    Io(#[from] std::io::Error),
+}</code></pre>
+              </div>
+            </div>
+            <div class="compare-card">
+              <h4>应用 · anyhow</h4>
+              <div class="code-block" style="margin:0;box-shadow:none">
+                <pre><code><span class="kw">fn</span> <span class="fn">main</span>() -&gt; anyhow::Result&lt;()&gt; {
+    <span class="kw">let</span> data = std::fs::read_to_string(<span class="st">"cfg.toml"</span>)?;
+    anyhow::ensure!(!data.is_empty(), <span class="st">"empty cfg"</span>);
+    Ok(())
+}</code></pre>
+              </div>
+            </div>
+          </div>
+
+          <h3>最小 GitHub Actions CI</h3>
+          <div class="code-block">
+            <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>.github/workflows/ci.yml</span></div>
+            <pre><code>name: ci
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace</code></pre>
+          </div>
+          <p>示例仓库里也有同款：<code class="inline">examples/enterprise-workspace/.github/workflows/ci.yml</code>（可复制）。</p>
+
+          <h3>Unsafe 边界：一页原则</h3>
+          <div class="callout warn">
+            <div class="callout-icon">⚠️</div>
+            <div>
+              <strong>默认永远不写 unsafe</strong>
+              <p>
+                只有：对接 FFI、实现底层数据结构、或编译器无法证明但你能书面证明安全时。
+                用 <code class="inline">// SAFETY: …</code> 写清不变量；把 unsafe 缩到最小函数；上层保持 100% safe API。
+                深入读 <a href="https://doc.rust-lang.org/nomicon/" target="_blank" rel="noopener">The Rustonomicon</a>。
+              </p>
+            </div>
+          </div>
+
+          <div class="chapter-nav">
+            <a href="#smart"><span class="dir">← 上一章</span>智能指针</a>
+            <a href="#workspace" class="next"><span class="dir">下一章 →</span>Workspace</a>
+          </div>
+        </section>
+
+        <!-- ═══════ 14 WORKSPACE ═══════ -->
+        <section class="section" id="workspace">
+          <h2><span class="ch-num">CHAPTER 14</span>Cargo Workspace —— 多包协作的企业骨架</h2>
+          <p class="lead">
+            项目长大后，一个 Package 塞不下：核心库、API 层、CLI、若干微服务……
+            <strong>Workspace</strong> 让多个 Package 共享同一个 <code class="inline">Cargo.lock</code> 和 <code class="inline">target/</code>，一起编译、一起测。
+          </p>
+
+          <div class="callout official">
+            <div class="callout-icon">📘</div>
+            <div>
+              <strong>官方定义</strong>
+              <p>
+                Workspace 是一组共享同一 Cargo.lock 和输出目录的 Package 集合。
+                详见 <a href="https://doc.rust-lang.org/book/ch14-03-cargo-workspaces.html" target="_blank" rel="noopener">The Book · Cargo Workspaces</a>。
+              </p>
+            </div>
+          </div>
+
+          <div class="diagram">
+            <div class="diagram-title">Workspace 拓扑（可动画流动的依赖）</div>
+            <svg viewBox="0 0 740 300" xmlns="http://www.w3.org/2000/svg">
+              <rect x="10" y="10" width="720" height="280" rx="14" fill="#0d1117" stroke="#2a3340"/>
+              <text x="30" y="40" fill="#8b939e" font-size="12" font-family="JetBrains Mono,monospace">workspace root · Cargo.toml [workspace]</text>
+
+              <!-- core -->
+              <rect x="280" y="70" width="160" height="55" rx="10" fill="rgba(224,93,56,0.15)" stroke="#e05d38" stroke-width="2" class="svg-glow"/>
+              <text x="360" y="95" text-anchor="middle" fill="#e05d38" font-family="Syne,sans-serif" font-weight="700">crates/core</text>
+              <text x="360" y="112" text-anchor="middle" fill="#8b939e" font-size="11">领域模型 · 纯逻辑</text>
+
+              <!-- arrows from core -->
+              <path d="M280 100 H180" fill="none" stroke="#e05d38" stroke-width="1.5" class="svg-flow" opacity="0.7"/>
+              <path d="M440 100 H540" fill="none" stroke="#e05d38" stroke-width="1.5" class="svg-flow" opacity="0.7"/>
+              <path d="M360 125 V160" fill="none" stroke="#e05d38" stroke-width="1.5" class="svg-flow" opacity="0.7"/>
+
+              <rect x="60" y="160" width="140" height="50" rx="8" fill="#1a2029" stroke="#5ba3d9"/>
+              <text x="130" y="182" text-anchor="middle" fill="#5ba3d9" font-weight="700" font-size="13">crates/api</text>
+              <text x="130" y="198" text-anchor="middle" fill="#8b939e" font-size="10">HTTP / gRPC</text>
+
+              <rect x="290" y="160" width="140" height="50" rx="8" fill="#1a2029" stroke="#3dba8b"/>
+              <text x="360" y="182" text-anchor="middle" fill="#3dba8b" font-weight="700" font-size="13">crates/db</text>
+              <text x="360" y="198" text-anchor="middle" fill="#8b939e" font-size="10">仓储实现</text>
+
+              <rect x="520" y="160" width="140" height="50" rx="8" fill="#1a2029" stroke="#e8a84a"/>
+              <text x="590" y="182" text-anchor="middle" fill="#e8a84a" font-weight="700" font-size="13">crates/cli</text>
+              <text x="590" y="198" text-anchor="middle" fill="#8b939e" font-size="10">命令行工具</text>
+
+              <path d="M130 210 V240 H360 H590" fill="none" stroke="#3d4a5c" stroke-width="1.5"/>
+              <path d="M360 210 V240" fill="none" stroke="#3d4a5c" stroke-width="1.5"/>
+              <path d="M590 210 V240" fill="none" stroke="#3d4a5c" stroke-width="1.5"/>
+
+              <rect x="250" y="245" width="220" height="35" rx="8" fill="rgba(155,126,217,0.15)" stroke="#9b7ed9"/>
+              <text x="360" y="267" text-anchor="middle" fill="#9b7ed9" font-size="12" font-family="Syne,sans-serif" font-weight="700">apps/server · 可执行组装层</text>
+            </svg>
+          </div>
+
+          <h3>根 Cargo.toml（虚拟 workspace）</h3>
+          <div class="code-block">
+            <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>根目录 Cargo.toml</span></div>
+            <pre><code><span class="kw">[workspace]</span>
+resolver = <span class="st">"2"</span>   <span class="cm"># 或 "3"（新版 Cargo 推荐）</span>
+members = [
+  <span class="st">"crates/core"</span>,
+  <span class="st">"crates/api"</span>,
+  <span class="st">"crates/cli"</span>,
+  <span class="st">"apps/server"</span>,
+]
+
+<span class="cm"># 可选：统一依赖版本（Cargo 1.64+ workspace.dependencies）</span>
+<span class="kw">[workspace.dependencies]</span>
+serde = { version = <span class="st">"1"</span>, features = [<span class="st">"derive"</span>] }
+tokio = { version = <span class="st">"1"</span>, features = [<span class="st">"full"</span>] }
+anyhow = <span class="st">"1"</span></code></pre>
+          </div>
+
+          <h3>成员之间怎么「引入」</h3>
+          <div class="code-block">
+            <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>apps/server/Cargo.toml</span></div>
+            <pre><code><span class="kw">[package]</span>
+name = <span class="st">"server"</span>
+version = <span class="st">"0.1.0"</span>
+edition = <span class="st">"2021"</span>
+
+<span class="kw">[dependencies]</span>
+<span class="cm"># 路径依赖：指向 workspace 内的兄弟包</span>
+my-core = { path = <span class="st">"../../crates/core"</span> }
+my-api  = { path = <span class="st">"../../crates/api"</span> }
+
+<span class="cm"># 外部依赖：可写 workspace = true 继承根版本</span>
+tokio = { workspace = <span class="kw">true</span> }
+anyhow = { workspace = <span class="kw">true</span> }</code></pre>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>apps/server/src/main.rs</span></div>
+            <pre><code><span class="kw">use</span> my_core::User;
+<span class="kw">use</span> my_api::router;
+
+<span class="at">#[tokio::main]</span>
+<span class="kw">async fn</span> <span class="fn">main</span>() -&gt; anyhow::Result&lt;()&gt; {
+    <span class="kw">let</span> app = router();
+    <span class="cm">// ... 启动 HTTP 服务</span>
+    Ok(())
+}</code></pre>
+          </div>
+
+          <h3>常用工作区命令</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>命令</th><th>作用</th></tr></thead>
+              <tbody>
+                <tr><td><code class="inline">cargo build</code></td><td>构建整个 workspace 所有成员</td></tr>
+                <tr><td><code class="inline">cargo run -p server</code></td><td>只跑名为 server 的包</td></tr>
+                <tr><td><code class="inline">cargo test -p my-core</code></td><td>只测某个 crate</td></tr>
+                <tr><td><code class="inline">cargo clippy --workspace</code></td><td>全工作区 lint</td></tr>
+                <tr><td><code class="inline">cargo publish -p my-core</code></td><td>分别发布（不会一次发全部）</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="callout tip">
+            <div class="callout-icon">💡</div>
+            <div>
+              <strong>Workspace ≠ git worktree</strong>
+              <p>
+                名字容易混：Cargo Workspace 是「多包工程结构」；
+                git worktree 是「同一仓库多个工作目录」。
+                企业 Rust 项目说的 workspace 几乎都指 Cargo 这个。
+              </p>
+            </div>
+          </div>
+
+          <h3 id="lab-ws-build">增强④：Workspace 构建顺序动画</h3>
+          <p>模拟 <code class="inline">cargo build --workspace</code>：按依赖顺序编译，看产物是 rlib 还是 bin。</p>
+          <div data-ws-build></div>
+
+          <div class="chapter-nav">
+            <a href="#features-ci"><span class="dir">← 上一章</span>Features · CI</a>
+            <a href="#enterprise" class="next"><span class="dir">下一章 →</span>大型项目拆解</a>
+          </div>
+        </section>
+
+        <!-- ═══════ 15 ENTERPRISE ═══════ -->
+        <section class="section" id="enterprise">
+          <h2><span class="ch-num">CHAPTER 15</span>大型项目怎么拆 —— 企业级蓝图</h2>
+          <p class="lead">把前面所有概念装进一个「像真的」的 monorepo 里。本仓库 <code class="inline">examples/enterprise-workspace/</code> 有可参考骨架。</p>
+
+          <h3>推荐目录（monorepo）</h3>
+          <div class="file-tree">
+<span class="dir">my-company-platform/</span>
+├── <span class="file key">Cargo.toml</span>              <span class="comment"># [workspace] 根</span>
+├── <span class="file">Cargo.lock</span>
+├── <span class="file">rust-toolchain.toml</span>    <span class="comment"># 锁定 rustc 版本</span>
+├── <span class="file">.cargo/config.toml</span>      <span class="comment"># 别名、镜像等</span>
+├── <span class="dir">crates/</span>                   <span class="comment"># 可复用库</span>
+│   ├── <span class="dir">core/</span>               <span class="comment"># 领域模型，零/少依赖</span>
+│   ├── <span class="dir">api/</span>                <span class="comment"># 协议层 DTO / OpenAPI</span>
+│   ├── <span class="dir">db/</span>                 <span class="comment"># 数据库访问</span>
+│   └── <span class="dir">auth/</span>               <span class="comment"># 认证授权</span>
+├── <span class="dir">apps/</span>                     <span class="comment"># 可部署二进制</span>
+│   ├── <span class="dir">server/</span>            <span class="comment"># API 服务 bin+thin</span>
+│   ├── <span class="dir">worker/</span>            <span class="comment"># 后台任务</span>
+│   └── <span class="dir">cli/</span>               <span class="comment"># 运维工具</span>
+├── <span class="dir">tests/</span>                    <span class="comment"># 跨 crate 集成测试（可选）</span>
+└── <span class="dir">docs/</span>
+          </div>
+
+          <h3>可点仓库浏览器（与 examples/ 同源结构）</h3>
+          <p>点左侧文件，看企业骨架里真实会长什么样的关键片段。</p>
+          <div id="repo-browser"></div>
+
+          <h3>拆包原则（大白话）</h3>
+          <div class="steps">
+            <div class="step">
+              <div>
+                <h4>按「变化原因」拆，不按文件数量拆</h4>
+                <p>领域规则变、HTTP 变、SQL 变——三处变更频率不同，就该是三个 crate，避免改 API 却重编整个宇宙。</p>
+              </div>
+            </div>
+            <div class="step">
+              <div>
+                <h4>依赖只能单向流动</h4>
+                <p>core ← api ← apps/server。禁止 apps 被 core 依赖。画依赖图，发现环就重构。</p>
+              </div>
+            </div>
+            <div class="step">
+              <div>
+                <h4>core 保持「纯」</h4>
+                <p>少依赖 web 框架，方便单测、复用到 CLI / worker / 未来的其他服务。</p>
+              </div>
+            </div>
+            <div class="step">
+              <div>
+                <h4>每个 app 是组装车间</h4>
+                <p>main.rs 做依赖注入：创建连接池、装路由、起 runtime。业务在 lib crate 里。</p>
+              </div>
+            </div>
+          </div>
+
+          <h3>一个 crate 内部的分层</h3>
+          <div class="code-block">
+            <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>crates/core/src/lib.rs</span></div>
+            <pre><code><span class="kw">pub mod</span> domain;   <span class="cm">// 实体、值对象</span>
+<span class="kw">pub mod</span> ports;    <span class="cm">// trait：仓储接口（六边形端口）</span>
+<span class="kw">pub mod</span> services; <span class="cm">// 用例 / 应用服务</span>
+
+<span class="kw">pub use</span> domain::user::User;</code></pre>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>ports：用 Trait 反转依赖</span></div>
+            <pre><code><span class="kw">use</span> async_trait::async_trait;
+
+<span class="at">#[async_trait]</span>
+<span class="kw">pub trait</span> <span class="ty">UserRepo</span>: Send + Sync {
+    <span class="kw">async fn</span> <span class="fn">find</span>(&amp;self, id: &amp;str) -&gt; anyhow::Result&lt;Option&lt;User&gt;&gt;;
+}
+
+<span class="cm">// db crate 里 impl UserRepo for PostgresUserRepo { ... }</span>
+<span class="cm">// server 注入具体实现，core 不认识 Postgres</span></code></pre>
+          </div>
+
+          <h3>从 0 搭一个 workspace 的命令流</h3>
+          <div class="code-block">
+            <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>终端</span></div>
+            <pre><code>mkdir my-platform &amp;&amp; cd my-platform
+<span class="cm"># 写根 Cargo.toml 的 [workspace]</span>
+
+mkdir -p crates apps
+cargo new crates/core --lib
+cargo new crates/api --lib
+cargo new apps/server --bin
+
+<span class="cm"># 在 apps/server/Cargo.toml 加 path 依赖</span>
+<span class="cm"># 在根 members 列表登记三个包</span>
+
+cargo build
+cargo run -p server
+cargo test --workspace</code></pre>
+          </div>
+
+          <div class="quiz" data-answer="c" data-explain=" 逻辑放 lib、main 做组装；跨包用 path 依赖；共享版本用 workspace.dependencies。">
+            <h4>小测验：企业 monorepo 里，下列哪项最合理？</h4>
+            <button class="quiz-option" data-value="a">所有业务代码都写在 server 的 main.rs 里方便查看</button>
+            <button class="quiz-option" data-value="b">每个 crate 各自一份 Cargo.lock，版本随便飘</button>
+            <button class="quiz-option" data-value="c">core 定义 trait，db 实现 trait，server 组装并注入</button>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="chapter-nav">
+            <a href="#workspace"><span class="dir">← 上一章</span>Workspace</a>
+            <a href="#cheatsheet" class="next"><span class="dir">下一章 →</span>常见坑速查</a>
+          </div>
+        </section>
+
+        <!-- ═══════ CHEATSHEET ═══════ -->
+        <section class="section" id="cheatsheet">
+          <h2><span class="ch-num">CHAPTER 15b</span>常见坑速查表</h2>
+          <p class="lead">复习用一页纸。搜索栏也可搜这些关键词。</p>
+
+          <div class="table-wrap">
+            <table class="cheat-table">
+              <thead>
+                <tr><th>你想做的事</th><th>常错</th><th>惯用法</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>传字符串给函数</td><td>参数用 <code class="inline">String</code> 导致 move</td><td><code class="inline">&amp;str</code> 或 <code class="inline">impl AsRef&lt;str&gt;</code></td></tr>
+                <tr><td>两处都要用 String</td><td>赋值后还用旧变量</td><td><code class="inline">clone()</code> 或重构单一 owner</td></tr>
+                <tr><td>共享只读配置</td><td>到处 clone 大结构</td><td><code class="inline">Arc&lt;Config&gt;</code></td></tr>
+                <tr><td>多线程可变状态</td><td>裸 <code class="inline">Rc&lt;RefCell&gt;</code></td><td><code class="inline">Arc&lt;Mutex&lt;T&gt;&gt;</code> / 通道</td></tr>
+                <tr><td>跨 <code class="inline">.await</code> 持引用</td><td>短命 <code class="inline">&amp;str</code></td><td>拥有 <code class="inline">String</code> / <code class="inline">Arc</code></td></tr>
+                <tr><td>错误处理</td><td><code class="inline">unwrap()</code> 满天飞</td><td><code class="inline">?</code> + thiserror / anyhow</td></tr>
+                <tr><td>报 E0382</td><td>用已 move 的值</td><td>借用或 clone，见错误翻译器</td></tr>
+                <tr><td>报 E0502</td><td><code class="inline">&amp;</code> 与 <code class="inline">&amp;mut</code> 重叠</td><td>缩短借用区间</td></tr>
+                <tr><td>报 E0597</td><td>引用比数据活得长</td><td>拉长数据或别返回局部引用</td></tr>
+                <tr><td>大仓多包</td><td>一个巨型 crate</td><td>Workspace + 单向 path 依赖</td></tr>
+                <tr><td>CLI 可测</td><td>逻辑全在 main</td><td>bin 薄 + lib 厚</td></tr>
+                <tr><td>条件编译裁剪</td><td>硬依赖所有 feature</td><td><code class="inline">[features]</code> + <code class="inline">#[cfg]</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="callout official">
+            <div class="callout-icon">📘</div>
+            <div>
+              <strong>关键词中英</strong>
+              <p>
+                顶栏 <b>EN / 中文</b> 可切换侧边栏关键词：
+                <span data-i18n="ownership">所有权</span> /
+                <span data-i18n="borrow">借用</span> /
+                <span data-i18n="lifetime">生命周期</span> /
+                <span data-i18n="workspace">工作区</span>。
+                读官方 Book 时对照很有用。
+              </p>
+            </div>
+          </div>
+
+          <div class="chapter-nav">
+            <a href="#enterprise"><span class="dir">← 上一章</span>大型项目</a>
+            <a href="#workflow" class="next"><span class="dir">下一章 →</span>工作流清单</a>
+          </div>
+        </section>
+
+        <!-- ═══════ 16 WORKFLOW ═══════ -->
+        <section class="section" id="workflow">
+          <h2><span class="ch-num">CHAPTER 16</span>日常工作流清单 · 把知识焊死</h2>
+          <p class="lead">最后把「语言点」和「工程动作」对照一遍。以后写项目就按这张表走。</p>
+
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>你想做的事</th><th>用什么</th><th>对应章节</th></tr></thead>
+              <tbody>
+                <tr><td>别 double-free / 悬垂指针</td><td>所有权 + 借用检查</td><td>02–04</td></tr>
+                <tr><td>函数返回引用</td><td>生命周期标注 / 改返回拥有类型</td><td>04</td></tr>
+                <tr><td>多态、插件式设计</td><td>Trait + generics / dyn Trait</td><td>06</td></tr>
+                <tr><td>可恢复失败</td><td>Result + ? + thiserror/anyhow</td><td>07</td></tr>
+                <tr><td>代码拆文件</td><td>mod / pub / use</td><td>08</td></tr>
+                <tr><td>可测可复用 CLI</td><td>bin + lib 一体</td><td>10</td></tr>
+                <tr><td>减少样板</td><td>derive 宏、macro_rules</td><td>11</td></tr>
+                <tr><td>高并发 IO 服务</td><td>async/await + Tokio</td><td>12</td></tr>
+                <tr><td>共享状态</td><td>Arc + Mutex / 通道</td><td>13</td></tr>
+                <tr><td>多服务 monorepo</td><td>Cargo Workspace + path 依赖</td><td>14–15</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>建议的每日/每 PR 命令</h3>
+          <div class="code-block">
+            <div class="code-header"><div class="dots"><span></span><span></span><span></span></div><span>质量门禁</span></div>
+            <pre><code>cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+cargo doc --workspace --no-deps</code></pre>
+          </div>
+
+          <h3>继续深挖的官方入口</h3>
+          <ul>
+            <li><a href="https://doc.rust-lang.org/book/" target="_blank" rel="noopener">The Rust Programming Language（The Book）</a></li>
+            <li><a href="https://doc.rust-lang.org/rust-by-example/" target="_blank" rel="noopener">Rust by Example</a></li>
+            <li><a href="https://doc.rust-lang.org/cargo/guide/workspaces.html" target="_blank" rel="noopener">Cargo Workspaces</a></li>
+            <li><a href="https://doc.rust-lang.org/nomicon/" target="_blank" rel="noopener">The Rustonomicon（Unsafe 深水区）</a></li>
+            <li><a href="https://rust-lang.github.io/async-book/" target="_blank" rel="noopener">Async Book</a></li>
+            <li><a href="https://docs.rs/" target="_blank" rel="noopener">docs.rs（所有 crates.io 文档）</a></li>
+          </ul>
+
+          <div class="callout core">
+            <div class="callout-icon">🔥</div>
+            <div>
+              <strong>闭环一句话</strong>
+              <p>
+                所有权决定「谁管内存」→ 借用决定「谁能临时看/改」→ 生命周期证明「引用没越界」→
+                Trait 描述「能做什么」→ 模块/Cargo/Workspace 决定「代码怎么长成产品」→
+                宏与异步是加速器。你不是在背语法，你是在学一套<strong>可组合的工程系统</strong>。
+              </p>
+            </div>
+          </div>
+
+          <div class="diagram">
+            <div class="diagram-title">终章：知识串联环</div>
+            <svg viewBox="0 0 700 220" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="ring" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#e05d38"/>
+                  <stop offset="50%" stop-color="#e8a84a"/>
+                  <stop offset="100%" stop-color="#3dba8b"/>
+                </linearGradient>
+              </defs>
+              <circle cx="350" cy="110" r="85" fill="none" stroke="url(#ring)" stroke-width="3" class="svg-glow"/>
+              <text x="350" y="105" text-anchor="middle" fill="#e8e4dc" font-family="Syne,sans-serif" font-weight="800" font-size="16">RUST</text>
+              <text x="350" y="125" text-anchor="middle" fill="#8b939e" font-size="11">safe · fast · productive</text>
+
+              <text x="350" y="28" text-anchor="middle" fill="#e05d38" font-size="12" font-weight="700">Ownership</text>
+              <text x="520" y="70" fill="#5ba3d9" font-size="12" font-weight="700">Borrow</text>
+              <text x="540" y="150" fill="#e8a84a" font-size="12" font-weight="700">Lifetime</text>
+              <text x="350" y="205" text-anchor="middle" fill="#3dba8b" font-size="12" font-weight="700">Workspace</text>
+              <text x="140" y="150" fill="#9b7ed9" font-size="12" font-weight="700">Async</text>
+              <text x="160" y="70" fill="#c4785a" font-size="12" font-weight="700">Trait/Mod</text>
+            </svg>
+          </div>
+
+          <div class="chapter-nav">
+            <a href="#cheatsheet"><span class="dir">← 上一章</span>速查表</a>
+            <a href="#intro" class="next"><span class="dir">回到开头 →</span>导读</a>
+          </div>
+        </section>
+
+        <footer class="footer">
+          <p>
+            Rust Forge Tutorial · 概念对齐
+            <a href="https://doc.rust-lang.org/book/" target="_blank" rel="noopener">The Rust Book</a>
+            · 本地打开 <code class="inline">index.html</code> 即可阅读
+          </p>
+          <p style="margin-top:0.5rem">
+            快捷键：章节 <code class="inline">j</code>/<code class="inline">k</code> · 实验室 <code class="inline">Space</code>=Step <code class="inline">R</code>=Run · 搜索聚焦 <code class="inline">/</code>
+          </p>
+        </footer>
+      </article>
+    </div>
+  </div>
+
+  <script src="js/demos.js"></script>
+  <script src="js/runner.js"></script>
+  <script src="js/extras.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/enhance.js"></script>
+</body>
+</html>

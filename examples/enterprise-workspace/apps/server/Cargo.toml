@@ -1,0 +1,16 @@
+[package]
+name = "server"
+version = "0.1.0"
+edition = "2021"
+description = "可部署服务：组装 core + api + 具体仓储实现"
+
+# 同时是 bin + lib 的企业惯例：
+# - lib.rs 放可测试的组装逻辑
+# - main.rs 只负责启动进程
+
+[dependencies]
+my-core = { path = "../../crates/core" }
+my-api = { path = "../../crates/api" }
+anyhow = { workspace = true }
+tokio = { workspace = true }
+async-trait = { workspace = true }

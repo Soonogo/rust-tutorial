@@ -1,0 +1,10 @@
+[package]
+name = "my-api"
+version = "0.1.0"
+edition = "2021"
+description = "协议层：DTO 与 handler 拼装（示例不引入完整 web 框架）"
+
+[dependencies]
+my-core = { path = "../core" }
+serde = { workspace = true }
+anyhow = { workspace = true }

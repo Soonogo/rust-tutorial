@@ -1,0 +1,10 @@
+[package]
+name = "my-core"
+version = "0.1.0"
+edition = "2021"
+description = "领域模型与端口（trait），尽量少依赖框架"
+
+[dependencies]
+serde = { workspace = true }
+async-trait = { workspace = true }
+anyhow = { workspace = true }

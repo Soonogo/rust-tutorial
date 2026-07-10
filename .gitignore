@@ -1,0 +1,14 @@
+# Rust
+**/target/
+**/Cargo.lock
+# Keep lock for apps if desired — workspace lock is useful for examples
+!examples/enterprise-workspace/Cargo.lock
+
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Local
+*.log
